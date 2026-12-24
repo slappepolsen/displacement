@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the bloom animation was made</title>
+<link rel="icon" href="media/icon.png">
+<style>
+  /* same styles as ao3html2epub */
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --text: #1f1b18;
+    --accent: #7d2a35;
+    --quote: #b9b1a6;
+    --btn-border: #999;
+    --btn-hover: #f2f2f2;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1f1a18;
+    --text: #f5ebe0;
+    --accent: #dc7bb3;
+    --quote: #5f5852;
+    --btn-border: #8a7e72;
+    --btn-hover: #2a2420;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+    margin: 3em 5vw;
+    transition: background-color .3s, color .3s;
+  }
+  header { position: relative; }
+  h1 { font: 2em ui-monospace, Menlo, Consolas, monospace; margin: 0 0 .5em; padding-right: 5em; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: 1.1em; margin: 2em 0 .5em; }
+
+  .theme-switch {
+    position: absolute; top: 0; right: 0;
+    display: inline-flex; align-items: center; gap: .4em;
+    font-size: .9em; cursor: pointer; user-select: none;
+  }
+  .theme-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .theme-switch .track {
+    position: relative; width: 2.2em; height: 1.2em; flex: none;
+    border: 1px solid var(--btn-border); border-radius: 1em; background: var(--bg);
+    transition: background-color .3s, border-color .3s;
+  }
+  .theme-switch .track::before {
+    content: ""; position: absolute; top: .15em; left: .15em;
+    width: .9em; height: .9em; border-radius: 50%; background: var(--text);
+    transition: transform .3s, background-color .3s;
+  }
+  .theme-switch input:checked + .track::before { transform: translateX(1em); }
+  .theme-switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 600px) {
+    .theme-switch { position: static; margin-bottom: 1em; }
+    h1 { font-size: 1.6em; padding-right: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { transition: none !important; }
+  }
+
+  /* the write-up */
+  main { max-width: 46em; }
+  li { margin: .5em 0; }
+  figure { margin: 1.5em 0; }
+  figure img, figure video { display: block; width: 100%; height: auto; }
+  figcaption { font-size: .9em; margin-top: .3em; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; margin: 1.5em 0; }
+  .pair figure { margin: 0; }
+  .square { max-width: 32em; }
+  @media (max-width: 600px) {
+    .pair { grid-template-columns: 1fr; }
+    ol { padding-left: 1.4em; }
+  }
+</style>
+<script>
+
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("theme"); } catch (e) {}
+    var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>
+</head>
+<body>
+
+<header>
+  <label class="theme-switch">
+    <input type="checkbox" id="theme-toggle">
+    <span class="track"></span>
+    Dark mode
+  </label>
+  <h1>How the <span>bloom</span> animation was made</h1>
+</header>
+
+<main>
+<p>Starting from a cover art as the still image we can make an animation of 10 seconds that loops. I wrote it in python, using numpy and opencv, with ffmpeg to encode it all.</p>
+<p>No AI was used.</p>
+<p>The motion happens through warping of the original image and placing the lighting as a mathematical process on top of the warping.</p>
+
+<div class="pair">
+  <figure>
+    <img src="media/cover.jpg" width="1000" height="1000" alt="The cover art: dark, mold-like blooms on grey paper, with LUNA KISS embossed down the left-hand side">
+    <figcaption>The still image</figcaption>
+  </figure>
+  <figure>
+    <video src="media/cover_loop.mp4" poster="media/cover_loop.jpg" width="1000" height="1000" controls muted loop playsinline preload="none" aria-label="The cover art animated: the blooms slowly drift and swell while the lettering on the left stays still"></video>
+    <figcaption>The loop</figcaption>
+  </figure>
+</div>
+
+<h2>core idea</h2>
+<p>It's like when you print an image on a thin rubber sheet, and then you start pushing and pulling that sheet, and take little snapshots of the process while doing so. If you paste those together and play this quickly, it's like the picture moves. And that's in essence what the code does, times 600 (you can adjust this number).</p>
+<p>Technical jargon: it's a displacement field. So you map the picture on a grid and assign to each pixel how far in the original image it should move. You instruct it how that "rubber" should be stretched at every point in the grid. Importantly, because otherwise it got ugly, I added that before each new frame we take, the sheet has to snap back to its original shape and we calculate from that frame only and never from the previous frame. Why? The warp softens the image slightly (makes sense), and if you do that times 600, the image is just one big mush (it looks awesome, but not what I was trying to achieve).</p>
+<p>OK now we need a seamless loop, so time isn't linear but it's running in a circle, a small but very important setting.</p>
+
+<figure>
+  <video src="media/bloom_side_by_side.mp4" poster="media/bloom_side_by_side.jpg" width="1600" height="800" controls muted loop playsinline preload="none" aria-label="Left: the animated cover. Right: the same moment with a bending grid and red arrows drawn over it"></video>
+  <figcaption>The loop next to its displacement field</figcaption>
+</figure>
+
+<h2>masking (experimental)</h2>
+<p>OK so now the code makes the image move, but what if I don't want it to move everything but only parts? Like for example the strip on the left-hand side of the cover art, I don't want that to move. That's an easy mask to make, you just put in the coordinates and it leaves that part alone.</p>
+<p>But what if it's people? That's still a very experimental thing and I hope to report back to you on this once I can.</p>
+
+<h2>displacement</h2>
+<p>This technical thing called displacement field is the sum of three different motions.</p>
+<ol>
+  <li><b>slow drift</b>, which is made from 10 sine waves with random directions and wavelengths sampled between two boundaries (default is ~200-700 pixels). It gives quite an organic floating movement and it is stronger inside the blooms than outside of them.</li>
+  <li><b>breathing</b>, which is bringing life to the blooms. Using the gradient of the bloom mask, which points across the edge of a bloom, it pushes the pixels back and forth along that direction in yet another sine wave type thing. That shape will swell and sink as a result between ~0-20 pixels. Each area starts differently using a random offset in time taken from a smooth random map (to avoid the pulse at the same moment and looking too mechanic).</li>
+  <li><b>ripple</b>, which "travels" over the grid and makes the waves look wet, and eventually it fades out inside the little blooms. The travel is set at about ~7 pixels.</li>
+</ol>
+<p>This field is played in 2000x2000 and applied to the image with opencv's remap function, using bicubic sampling for sharp textures.</p>
+
+<figure class="square">
+  <video src="media/bloom_forces.mp4" poster="media/bloom_forces.jpg" width="1080" height="1080" controls muted loop playsinline preload="none" aria-label="The displacement field over a darkened cover: the grid bends and red arrows change direction, while the grid on the left strip stays straight"></video>
+  <figcaption>The displacement field on its own</figcaption>
+</figure>
+</main>
+
+<script>
+'use strict';
+
+// dark mode, remembered under the same name as on ao3html2epub
+const root = document.documentElement;
+const themeToggle = document.getElementById('theme-toggle');
+const load = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const save = (key, value) => { try { localStorage.setItem(key, value); } catch (e) {} };
+const applyTheme = theme => { root.dataset.theme = theme; themeToggle.checked = theme === 'dark'; };
+applyTheme(root.dataset.theme);
+themeToggle.addEventListener('change', () => { const theme = themeToggle.checked ? 'dark' : 'light'; save('theme', theme); applyTheme(theme); });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { if (!load('theme')) applyTheme(e.matches ? 'dark' : 'light'); });
+
+// videos play while they are on screen, unless you paused them or prefer less motion
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const seen = new IntersectionObserver(entries => {
+    for (const { target: video, isIntersecting } of entries) {
+      video.onScreen = isIntersecting;
+      if (!isIntersecting) video.pause();
+      else if (!video.stopped) video.play().catch(() => {});
+    }
+  }, { threshold: .25 });
+  for (const video of document.querySelectorAll('video')) {
+    video.addEventListener('pause', () => { if (video.onScreen) video.stopped = true; });
+    video.addEventListener('play', () => { video.stopped = false; });
+    seen.observe(video);
+  }
+}
+</script>
+</body>
+</html>
