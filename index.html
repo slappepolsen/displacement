@@ -69,9 +69,9 @@
 <h2>displacement</h2>
 <p>This technical thing called displacement field is the sum of three different motions.</p>
 <ol>
-  <li><b>slow drift</b>, which is made from 10 sine waves with random directions and wavelengths sampled between two boundaries (default is ~200-700 pixels). It gives quite an organic floating movement and it is stronger inside the blooms than outside of them.</li>
-  <li><b>breathing</b>, which is bringing life to the blooms. Using the gradient of the bloom mask, which points across the edge of a bloom, it pushes the pixels back and forth along that direction in yet another sine wave type thing. That shape will swell and sink as a result between ~0-20 pixels. Each area starts differently using a random offset in time taken from a smooth random map (to avoid the pulse at the same moment and looking too mechanic).</li>
-  <li><b>ripple</b>, which "travels" over the grid and makes the waves look wet, and eventually it fades out inside the little blooms. The travel is set at about ~7 pixels.</li>
+  <li>slow drift, which is made from 10 sine waves with random directions and wavelengths sampled between two boundaries (default is ~200-700 pixels). It gives quite an organic floating movement and it is stronger inside the blooms than outside of them.</li>
+  <li>breathing, which is bringing life to the blooms. Using the gradient of the bloom mask, which points across the edge of a bloom, it pushes the pixels back and forth along that direction in yet another sine wave type thing. That shape will swell and sink as a result between ~0-20 pixels. Each area starts differently using a random offset in time taken from a smooth random map (to avoid the pulse at the same moment and looking too mechanic).</li>
+  <li>ripple, which so to say "travels" over the grid and makes the waves look "wet" (for lack of better word?), and eventually it fades out inside the little blooms. The travel is set at about ~7 pixels.</li>
 </ol>
 <p>This field is played in 2000x2000 and applied to the image with opencv's remap function, using bicubic sampling for sharp textures.</p>
 
