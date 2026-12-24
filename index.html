@@ -73,6 +73,18 @@
   <li>breathing, which is bringing life to the blooms. Using the gradient of the bloom mask, which points across the edge of a bloom, it pushes the pixels back and forth along that direction in yet another sine wave type thing. That shape will swell and sink as a result between ~0-20 pixels. Each area starts differently using a random offset in time taken from a smooth random map (to avoid the pulse at the same moment and looking too mechanic).</li>
   <li>ripple, which so to say "travels" over the grid and makes the waves look "wet" (for lack of better word?), and eventually it fades out inside the little blooms. The travel is set at about ~7 pixels.</li>
 </ol>
+
+<div class="pair">
+  <figure>
+    <video src="media/figure_motions.mp4" poster="media/figure_motions.jpg" width="1200" height="1360" controls muted loop playsinline preload="none" aria-label="Four diagrams of a square with a circle in it, being stretched by slow drift, breathing, ripple, and all three together. Green is the original shape, red is the stretched shape, and arrows show which way each point is pulled"></video>
+    <figcaption>The three motions, separately and together</figcaption>
+  </figure>
+  <figure>
+    <video src="media/explain_all_four.mp4" poster="media/explain_all_four.jpg" width="1280" height="1354" controls muted loop playsinline preload="none" aria-label="The same four panels drawn over the darkened cover, with arrows and a bending grid, drawn 4x stronger: slow drift in blue, breathing in pink, ripple in green, and all three together in red"></video>
+    <figcaption>The same motions on the cover art</figcaption>
+  </figure>
+</div>
+
 <p>This field is played in 2000x2000 and applied to the image with opencv's remap function, using bicubic sampling for sharp textures.</p>
 
 <figure class="square">
