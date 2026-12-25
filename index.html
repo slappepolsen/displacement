@@ -15,13 +15,11 @@
   h1 { font-size: 2em; font-weight: normal; line-height: 1.2; margin: 0 0 .5em; }
   a { color: inherit; }
   h2 { font-size: 1.1em; margin: 2em 0 .5em; }
-
-  /* the write-up */
   .pair, figure { max-width: 80em; }
   li { margin: .5em 0; }
   figure { margin: 1.5em 0; }
   figure img, figure video { display: block; width: 100%; height: auto; }
-  figcaption { font-size: .9em; margin-top: .3em; }
+  figcaption { font-style: italic; margin-top: .3em; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; margin: 1.5em 0; }
   .pair figure { margin: 0; }
   .square { max-width: 32em; }
@@ -33,16 +31,13 @@
 </style>
 </head>
 <body>
-
 <h1><b>playing around with displacement field techniques</b></h1>
-
 <main>
 <p>Last updated: <b>25/12/2026</b></p>
 <p>Can I animate a still image such as a cover art to create some sort of visualizer maybe?</p>
 <p>Starting from a cover art as the still image we can make an animation of 10 seconds that loops. I wrote it in python, using numpy and opencv, with ffmpeg to encode it all.</p>
 <p>No genAI was used, that was the whole point actually.</p>
 <p>The motion happens through warping of the original image and placing the lighting as a mathematical process on top of the warping.</p>
-
 <div class="pair">
   <figure>
     <img src="media/cover.jpg" width="1000" height="1000" alt="The cover art: dark, mold-like blooms on grey paper, with LUNA KILLS embossed down the left-hand side">
@@ -53,21 +48,17 @@
     <figcaption>The loop</figcaption>
   </figure>
 </div>
-
 <h2>core idea</h2>
 <p>It's like when you print an image on a thin rubber sheet, and then you start pushing and pulling that sheet, and take little snapshots of the process while doing so. If you paste those together and play this quickly, it's like the picture moves. And that's in essence what the code does, times 600 (you can adjust this number).</p>
 <p>Technical jargon: it's a displacement field. So you map the picture on a grid and assign to each pixel how far in the original image it should move. You instruct it how that "rubber" should be stretched at every point in the grid. Importantly, because otherwise it got ugly, I added that before each new frame we take, the sheet has to snap back to its original shape and we calculate from that frame only and never from the previous frame. Why? The warp softens the image slightly (makes sense), and if you do that times 600, the image is just one big mush (it looks awesome, but not what I was trying to achieve).</p>
 <p>OK now we need a seamless loop, so time isn't linear but it's running in a circle, a small but very important setting.</p>
-
 <figure>
   <video src="media/bloom_side_by_side.mp4" poster="media/bloom_side_by_side.jpg" width="1600" height="800" controls muted loop playsinline preload="none" aria-label="Left: the animated cover. Right: the same moment with a bending grid and red arrows drawn over it"></video>
   <figcaption>The loop next to its displacement field</figcaption>
 </figure>
-
 <h2>masking (experimental)</h2>
 <p>OK so now the code makes the image move, but what if I don't want it to move everything but only parts? Like for example the strip on the left-hand side of the cover art, I don't want that to move. That's an easy mask to make, you just put in the coordinates and it leaves that part alone.</p>
 <p>But what if it's people? That's still a very experimental thing and I hope to report back to you on this once I can.</p>
-
 <h2>displacement</h2>
 <p>This technical thing called displacement field is the sum of three different motions.</p>
 <ol>
@@ -75,7 +66,6 @@
   <li>breathing, which is bringing life to the blooms. Using the gradient of the bloom mask, which points across the edge of a bloom, it pushes the pixels back and forth along that direction in yet another sine wave type thing. That shape will swell and sink as a result between ~0-20 pixels. Each area starts differently using a random offset in time taken from a smooth random map (to avoid the pulse at the same moment and looking too mechanic).</li>
   <li>ripple, which so to say "travels" over the grid and makes the waves look "wet" (for lack of better word?), and eventually it fades out inside the little blooms. The travel is set at about ~7 pixels.</li>
 </ol>
-
 <div class="pair">
   <figure>
     <video src="media/figure_motions.mp4" poster="media/figure_motions.jpg" width="1200" height="1360" controls muted loop playsinline preload="none" aria-label="Four diagrams of a square with a circle in it, being stretched by slow drift, breathing, ripple, and all three together. Green is the original shape, red is the stretched shape, and arrows show which way each point is pulled"></video>
@@ -85,19 +75,14 @@
     <figcaption>The same motions on the cover art</figcaption>
   </figure>
 </div>
-
 <p>This field is played in 2000x2000 and applied to the image with opencv's remap function, using bicubic sampling for sharp textures.</p>
-
 <figure class="square">
   <video src="media/bloom_forces.mp4" poster="media/bloom_forces.jpg" width="1080" height="1080" controls muted loop playsinline preload="none" aria-label="The displacement field over a darkened cover: the grid bends and red arrows change direction, while the grid on the left strip stays straight"></video>
   <figcaption>The displacement field on its own</figcaption>
 </figure>
-</main>
-
+</main
 <script>
 'use strict';
-
-// videos play while they are on screen, unless you paused them or prefer less motion
 if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const seen = new IntersectionObserver(entries => {
     for (const { target: video, isIntersecting } of entries) {
